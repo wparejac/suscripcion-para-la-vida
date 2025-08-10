@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Banco del Tiempo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" xintegrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <style>
+    body {
+      font-family: 'Montserrat', sans-serif;
+      scroll-behavior: smooth;
+    }
+    .game-font {
+        font-family: 'Inter', sans-serif;
+    }
+    .section {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 5rem 2rem;
+      transition: opacity 0.5s ease-in-out;
+      overflow-x: hidden;
+    }
+    .slide-hidden {
+        display: none;
+        opacity: 0;
+    }
+    .bg-gradient {
+      background: linear-gradient(to right, #111827, #1f2937);
+    }
+    .btn-primary {
+      background: #3b82f6;
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 9999px;
+      font-weight: bold;
+      transition: all 0.3s ease-in-out;
+    }
+    .btn-primary:hover {
+      transform: scale(1.05);
+      background: #2563eb;
+    }
+    .fade-in-element {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+    }
+    .fade-in-element.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .video-container {
+      position: relative;
+      padding-bottom: 56.25%; /* 16:9 */
+      height: 0;
+      overflow: hidden;
+      max-width: 100%;
+      background: #000;
+      border-radius: 0.75rem;
+    }
+    .video-container iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+    /* Estilos para el acordeón */
+    details > summary {
+      list-style: none;
+      cursor: pointer;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+    summary:after {
+      content: '+';
+      float: right;
+      font-size: 1.5rem;
+      font-weight: bold;
+      transition: transform 0.2s ease-in-out;
+    }
+    details[open] summary:after {
+      transform: rotate(45deg);
+    }
+    /* Estilos para el juego de suscripción */
+    .subscription-card {
+        border: 2px solid #4b5563; /* gray-600 */
+        transition: all 0.2s ease-in-out;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        height: 150px; /* Altura fija para consistencia */
+    }
+    .subscription-card.selected {
+        border-color: #3b82f6; /* blue-500 */
+        transform: scale(1.05);
+        box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+    }
+    .subscription-card i, .subscription-card svg {
+        font-size: 2rem;
+        margin-bottom: 0.75rem;
+        color: #9ca3af; /* gray-400 */
+        height: 40px;
+        width: 40px;
+    }
+    .subscription-card.selected i, .subscription-card.selected svg {
+        color: #3b82f6; /* blue-500 */
+    }
+     /* Estilos para las fichas de reflexión */
+    .reflection-card {
+        transition: all 0.2s ease-in-out;
+    }
+    .reflection-card:hover {
+        transform: scale(1.05);
+        border-color: #3b82f6;
+    }
+    /* Estilos para el modal */
+    .modal {
+        transition: opacity 0.3s ease;
+    }
+    .game-modal-bg {
+        background-image: linear-gradient(to top, #f3e7e9 0%, #e3eeff 99%, #e3eeff 100%);
+    }
+    /* --- ANIMACIONES DEL JUEGO --- */
+    @keyframes pulse-green { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); color: #22c55e; } }
+    @keyframes pulse-red { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); color: #ef4444; } }
+    @keyframes pulse-purple { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); color: #a855f7; } }
+    @keyframes tada { from { transform: scale3d(1, 1, 1); } 10%, 20% { transform: scale3d(.95, .95, .95) rotate3d(0, 0, 1, -5deg); } 30%, 50%, 70%, 90% { transform: scale3d(1.1, 1.1, 1.1) rotate3d(0, 0, 1, 5deg); } 40%, 60%, 80% { transform: scale3d(1.1, 1.1, 1.1) rotate3d(0, 0, 1, -5deg); } to { transform: scale3d(1, 1, 1); } }
+    @keyframes fadeInUp { from { opacity: 0; transform: translate3d(0, 30px, 0) scale(0.98); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+    .animate-pulse-green { animation: pulse-green 0.6s ease-in-out; }
+    .animate-pulse-red { animation: pulse-red 0.6s ease-in-out; }
+    .animate-pulse-purple { animation: pulse-purple 0.6s ease-in-out; }
+    .animate-tada { animation: tada 1s ease; }
+    .animate-fadeInUp { animation: fadeInUp 0.5s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-gradient text-white">
+
+  <!-- Slide 0: Portada de Entrada -->
+  <section id="cover" class="section text-center" style="background-image: url('https://i.imgur.com/hgMjhWl.jpeg'); background-size: cover; background-position: center;">
+    <div class="bg-black bg-opacity-75 p-8 rounded-lg">
+        <h1 class="text-5xl md:text-7xl font-bold mb-4">El Banco del Tiempo</h1>
+        <p class="text-xl md:text-2xl text-gray-300 mb-8">Deposita segundos y obtén minutos al instante.</p>
+        <p class="text-lg text-gray-400 mt-12">Una presentación de La Casa de Juanita</p>
+        <p class="text-md text-gray-500">Por Wilson Pareja C</p>
+        <button data-action="next" class="btn-primary mt-8">Comenzar</button>
+    </div>
+  </section>
+
+  <!-- Slide 1: Imagen de Transición -->
+  <section class="section text-center slide-hidden">
+    <img src="https://i.imgur.com/H5Tq5VC.png" alt="Imagen de reflexión" class="rounded-xl shadow-lg w-full max-w-4xl mx-auto" onerror="this.onerror=null;this.src='https://placehold.co/1000x600/111827/ffffff?text=Reflexión';">
+    <div class="flex justify-center space-x-4 mt-8">
+        <button data-action="prev" class="btn-primary">Anterior</button>
+        <button data-action="next" class="btn-primary">Siguiente</button>
+    </div>
+  </section>
+
+  <!-- Slide 2: Juego de Suscripción -->
+  <section id="game-intro" class="section text-center slide-hidden">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl md:text-5xl font-bold mb-4">Tu día comienza ahora...</h1>
+        <p class="text-lg md:text-xl mb-8">Tienes tiempo para 4 suscripciones. ¿Cómo eliges llenarlo?</p>
+        <div id="subscription-grid" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="distraction"><i class="fa-solid fa-film"></i><h3 class="font-bold text-lg">Cine y Series</h3><p class="text-sm text-gray-400">Maratones sin fin.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="distraction"><i class="fa-solid fa-share-nodes"></i><h3 class="font-bold text-lg">Redes Sociales</h3><p class="text-sm text-gray-400">Conéctate con lo que pasa.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="distraction"><i class="fa-solid fa-gamepad"></i><h3 class="font-bold text-lg">Gaming Central</h3><p class="text-sm text-gray-400">La próxima partida te llama.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="distraction"><i class="fa-solid fa-newspaper"></i><h3 class="font-bold text-lg">Noticias 24/7</h3><p class="text-sm text-gray-400">El ciclo de noticias sin fin.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="distraction"><i class="fa-solid fa-cart-shopping"></i><h3 class="font-bold text-lg">Compras Online</h3><p class="text-sm text-gray-400">Un clic para lo que sea.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="distraction"><i class="fa-solid fa-cloud-bolt"></i><h3 class="font-bold text-lg">Círculo de Quejas</h3><p class="text-sm text-gray-400">Un bucle que no lleva a nada.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="distraction"><i class="fa-solid fa-user-secret"></i><h3 class="font-bold text-lg">Fantasías Ocultas</h3><p class="text-sm text-gray-400">Un escape que te aísla.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="distraction"><i class="fa-solid fa-dice"></i><h3 class="font-bold text-lg">Casino Virtual</h3><p class="text-sm text-gray-400">El riesgo de perderlo todo.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="purpose"><i class="fa-solid fa-dumbbell"></i><h3 class="font-bold text-lg">Cuerpo Activo</h3><p class="text-sm text-gray-400">Cuida tu templo.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="purpose"><i class="fa-solid fa-bed"></i><h3 class="font-bold text-lg">Descanso Reparador</h3><p class="text-sm text-gray-400">Recarga cuerpo y mente.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="purpose"><i class="fa-solid fa-user-group"></i><h3 class="font-bold text-lg">Conexión de a Dos</h3><p class="text-sm text-gray-400">Invierte en tu relación.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="purpose"><i class="fa-solid fa-hands-praying"></i><h3 class="font-bold text-lg">Tiempo con Dios</h3><p class="text-sm text-gray-400">La fuente de tu propósito.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="purpose"><i class="fa-solid fa-briefcase"></i><h3 class="font-bold text-lg">Trabajo con Propósito</h3><p class="text-sm text-gray-400">Deja tu huella.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="purpose"><i class="fa-solid fa-lightbulb"></i><h3 class="font-bold text-lg">Mente Curiosa</h3><p class="text-sm text-gray-400">Aprende algo nuevo.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="purpose"><i class="fa-solid fa-tree"></i><h3 class="font-bold text-lg">Pausa Natural</h3><p class="text-sm text-gray-400">Desconecta para reconectar.</p></div>
+            <div class="subscription-card bg-gray-800 p-4 rounded-lg cursor-pointer" data-channel="purpose"><i class="fa-solid fa-people-roof"></i><h3 class="font-bold text-lg">Tiempo en Familia</h3><p class="text-sm text-gray-400">Crea recuerdos valiosos.</p></div>
+        </div>
+        <button id="continue-button" data-action="next" class="btn-primary mt-6 inline-block opacity-0 transition-opacity duration-500 pointer-events-none">Continuar</button>
+    </div>
+  </section>
+
+  <!-- Slide 3: El Recurso Más Preciado -->
+  <section class="section text-left bg-gray-900 slide-hidden">
+    <div class="max-w-4xl mx-auto">
+      <h2 class="text-3xl md:text-5xl font-bold mb-4 fade-in-element">Tu Recurso Más Preciado</h2>
+      <p class="text-lg mb-6 fade-in-element text-justify" style="transition-delay: 100ms;">No es el dinero, la fama o las posesiones. El recurso más valioso que tienes es el tiempo. Cada día, sin falta, se te regalan 86,400 segundos. No puedes ahorrarlos para mañana; una vez que pasan, se han ido para siempre. Son un don directo de Dios, una oportunidad renovada para vivir, amar y servir.</p>
+      <p class="text-lg mb-6 fade-in-element text-justify" style="transition-delay: 150ms;">Un día puede parecer una eternidad en la monotonía y un instante en la dicha. Esta relatividad de nuestra experiencia temporal, estudiada por pensadores como Henri Bergson, subraya la importancia de la conciencia y la atención plena. Vivir el presente, el "aquí y ahora", se convierte en la única forma de poseer verdaderamente nuestro tiempo.</p>
+      <p class="text-lg mb-6 fade-in-element text-justify" style="transition-delay: 200ms;">La relación entre el tiempo y la memoria es otro pilar de su valor. El pasado se convierte en el cimiento de nuestra identidad, y el futuro, en el horizonte de nuestras aspiraciones. La neurociencia ha comenzado a desentrañar los misterios de cómo nuestro cerebro procesa el tiempo. El miedo puede ralentizar nuestra percepción del tiempo, mientras que la alegría puede acelerarla.</p>
+      <details class="bg-gray-700 p-6 rounded-lg mb-6 fade-in-element" style="transition-delay: 250ms;">
+        <summary class="font-bold text-xl">Hay un tiempo para todo</summary>
+        <blockquote class="mt-4 text-lg border-l-4 border-blue-400 pl-4 italic text-justify">
+          <p>"Hay una temporada para todo, un tiempo para cada actividad bajo el cielo. Un tiempo para nacer y un tiempo para morir. Un tiempo para plantar y un tiempo para cosechar..."</p>
+          <strong class="block mt-2 not-italic">Eclesiastés 3:1-9 NTV</strong>
+        </blockquote>
+      </details>
+      <img src="https://images.pexels.com/photos/3601094/pexels-photo-3601094.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2" alt="Arena escurriéndose entre los dedos de una mano" class="rounded-xl shadow-lg w-full max-w-2xl mx-auto fade-in-element" style="transition-delay: 350ms;" onerror="this.onerror=null;this.src='https://placehold.co/1000x600/1f2937/ffffff?text=El+Valor+del+Tiempo';">
+    </div>
+    <div class="flex justify-center space-x-4 mt-8">
+        <button data-action="prev" class="btn-primary">Anterior</button>
+        <button data-action="next" class="btn-primary">Siguiente</button>
+    </div>
+  </section>
+
+  <!-- Slide 4: Los Ladrones del Tiempo -->
+  <section class="section text-left bg-gray-800 slide-hidden">
+    <div class="max-w-4xl mx-auto w-full">
+      <h2 class="text-3xl md:text-5xl font-bold mb-8 fade-in-element">Identifica a los Ladrones de Tu Tiempo</h2>
+      <p class="text-lg mb-8 fade-in-element text-justify" style="transition-delay: 100ms;">El problema no es la tecnología, el trabajo o el descanso. El verdadero problema es la falta de intención. Cuando actuamos como "necios" y no como "sabios", permitimos que ladrones invisibles, tanto externos como internos, se lleven nuestros momentos.</p>
+      <div class="space-y-4">
+        <details class="bg-gray-700 p-6 rounded-lg fade-in-element" style="transition-delay: 200ms;"><summary class="font-bold text-xl">Enemigos Externos</summary><ul class="mt-4 text-lg space-y-4 text-justify"><li class="flex items-start"><i class="fa-solid fa-bell mt-1 mr-4 w-6 text-center"></i><div><strong class="block">Notificaciones Incesantes:</strong> El bombardeo constante de alertas de apps y redes sociales que fragmenta tu atención.</div></li><li class="flex items-start"><i class="fa-solid fa-infinity mt-1 mr-4 w-6 text-center"></i><div><strong class="block">El Scroll Infinito:</strong> El diseño adictivo de las plataformas para que nunca dejes de consumir contenido, robando horas sin que te des cuenta.</div></li><li class="flex items-start"><i class="fa-solid fa-person-running mt-1 mr-4 w-6 text-center"></i><div><strong class="block">La "Urgencia" Digital:</strong> La presión de responder a todo al instante, imponiendo las prioridades de otros sobre las tuyas.</div></li><li class="flex items-start"><i class="fa-solid fa-trash-can mt-1 mr-4 w-6 text-center"></i><div><strong class="block">Contenido Basura:</strong> La sobrecarga de información irrelevante, chismes o noticias negativas que consumen tu energía mental sin aportar valor.</div></li></ul></details>
+        <details class="bg-gray-700 p-6 rounded-lg fade-in-element" style="transition-delay: 300ms;"><summary class="font-bold text-xl">Enemigos Internos</summary><ul class="mt-4 text-lg space-y-4 text-justify"><li class="flex items-start"><i class="fa-solid fa-couch mt-1 mr-4 w-6 text-center"></i><div><strong class="block">La Pereza y la Negligencia:</strong> Nace de una disposición del corazón y una falta de disciplina personal.</div></li><li class="flex items-start"><i class="fa-solid fa-bolt mt-1 mr-4 w-6 text-center"></i><div><strong class="block">El Afán y la Ansiedad:</strong> Una respuesta interna a las circunstancias que nos roba la paz y el enfoque.</div></li><li class="flex items-start"><i class="fa-solid fa-compass-slash mt-1 mr-4 w-6 text-center"></i><div><strong class="block">La Falta de Enfoque y Propósito:</strong> La ausencia de una visión clara que vuelve nuestro tiempo vulnerable.</div></li><li class="flex items-start"><i class="fa-solid fa-lightbulb-slash mt-1 mr-4 w-6 text-center"></i><div><strong class="block">La Falta de Sabiduría:</strong> La necedad como una condición del corazón que debemos combatir buscando activamente el don de Dios.</div></li><li class="flex items-start"><i class="fa-solid fa-hourglass-half mt-1 mr-4 w-6 text-center"></i><div><strong class="block">Procrastinación:</strong> Dejar para mañana las tareas importantes que podrías hacer hoy.</div></li></ul></details>
+        <details class="bg-gray-700 p-6 rounded-lg fade-in-element" style="transition-delay: 400ms;"><summary class="font-bold text-xl">Enfermedades del Nuevo Siglo</summary><ul class="mt-4 text-lg list-disc list-inside space-y-2 text-justify"><li><strong>Nomofobia:</strong> Miedo irracional a estar sin el móvil.</li><li><strong>Phubbing (Ningufoneo):</strong> Ignorar a las personas presentes por prestar más atención al teléfono.</li><li><strong>Vamping:</strong> Usar dispositivos electrónicos hasta tarde en la noche, afectando el sueño.</li></ul></details>
+        <div class="fade-in-element" style="transition-delay: 500ms;">
+          <h3 class="text-2xl font-bold mt-12 mb-4">Momento de Reflexión Bíblica</h3>
+          <div id="reflection-grid" class="grid md:grid-cols-3 gap-4">
+            <div class="reflection-card bg-gray-700 p-6 rounded-lg cursor-pointer border-2 border-gray-700" data-title="Sobre la Pereza y Negligencia" data-description="Estos versículos nos enseñan que la inacción y la falta de diligencia son ladrones que nos impiden alcanzar nuestro potencial y nos llevan a la ruina." data-quote1="Tú, perezoso, fíjate en la hormiga; ¡aprende de lo que hace y hazte sabio! A pesar de que no tiene príncipe ni gobernador ni líder que la haga trabajar, se esfuerza todo el verano, juntando alimento para el invierno." data-verse1="Proverbios 6:6-8 (NTV)">
+              <h4 class="font-bold text-lg text-center">Sobre la Pereza y Negligencia</h4>
+            </div>
+            <div class="reflection-card bg-gray-700 p-6 rounded-lg cursor-pointer border-2 border-gray-700" data-title="Sobre el Afán y la Ansiedad" data-description="La ansiedad es un ladrón que consume nuestra energía mental, impidiéndonos vivir plenamente el hoy." data-quote1="No se preocupen por nada; en cambio, oren por todo. Díganle a Dios lo que necesitan y denle gracias por todo lo que él ha hecho. Así experimentarán la paz de Dios, que supera todo lo que podemos entender..." data-verse1="Filipenses 4:6-7 (NTV)">
+              <h4 class="font-bold text-lg text-center">Sobre el Afán y la Ansiedad</h4>
+            </div>
+            <div class="reflection-card bg-gray-700 p-6 rounded-lg cursor-pointer border-2 border-gray-700" data-title="Sobre la Falta de Enfoque y Propósito" data-description="Tener un propósito divino nos da un filtro para decidir qué actividades merecen nuestro tiempo." data-quote1="Mira hacia adelante y fija los ojos en lo que está frente a ti. Traza un sendero recto para tus pies; permanece en el camino seguro." data-verse1="Proverbios 4:25-26 (NTV)">
+              <h4 class="font-bold text-lg text-center">Sobre la Falta de Enfoque</h4>
+            </div>
+            <div class="reflection-card bg-gray-700 p-6 rounded-lg cursor-pointer border-2 border-gray-700" data-title="El Tesoro del Corazón" data-description="Este pasaje nos recuerda que donde ponemos nuestra atención y nuestros recursos (nuestro tesoro), allí se irá nuestro corazón. Es una advertencia contra las distracciones que nos alejan de lo eterno." data-quote1="Donde esté tu tesoro, allí también estará tu corazón." data-verse1="Lucas 12:34 (NTV)">
+              <h4 class="font-bold text-lg text-center">El Tesoro del Corazón</h4>
+            </div>
+            <div class="reflection-card bg-gray-700 p-6 rounded-lg cursor-pointer border-2 border-gray-700" data-title="La Lámpara del Cuerpo" data-description="Nuestros ojos son la puerta de entrada a nuestra mente y corazón. Si los llenamos de luz (contenido que edifica), toda nuestra vida se ilumina. Si los llenamos de oscuridad (distracciones, contenido basura), perdemos el rumbo." data-quote1="Tu ojo es una lámpara que da luz a tu cuerpo. Cuando tu ojo es bueno, todo tu cuerpo está lleno de luz; pero cuando tu ojo es malo, todo tu cuerpo está lleno de oscuridad." data-verse1="Mateo 6:22-23 (NTV)">
+              <h4 class="font-bold text-lg text-center">La Lámpara del Cuerpo</h4>
+            </div>
+            <div class="reflection-card bg-gray-700 p-6 rounded-lg cursor-pointer border-2 border-gray-700" data-title="Medidas Drásticas" data-description="Jesús nos llama a tomar medidas radicales para eliminar de nuestra vida aquello que nos hace tropezar. Esto aplica directamente a las distracciones externas que nos alejan de nuestro propósito." data-quote1="Así que, si tu ojo derecho te hace pecar, sácatelo y tíralo. Es mejor que pierdas una parte de tu cuerpo a que todo tu cuerpo sea arrojado al infierno." data-verse1="Mateo 5:29 (NTV)">
+              <h4 class="font-bold text-lg text-center">Medidas Drásticas</h4>
+            </div>
+          </div>
+          <p class="mt-6 text-gray-300 text-justify">Si somos diligentes (venciendo la pereza), si confiamos en Dios (venciendo la ansiedad), si tenemos un propósito claro y vivimos con sabiduría, los enemigos externos como las distracciones y las presiones del mundo perderán su poder sobre nosotros. No podemos controlar todas las circunstancias externas, pero sí podemos, con la ayuda de Dios, gobernar nuestro mundo interior.</p>
+        </div>
+      </div>
+    </div>
+    <div class="flex justify-center space-x-4 mt-8">
+        <button data-action="prev" class="btn-primary">Anterior</button>
+        <button data-action="next" class="btn-primary">Siguiente</button>
+    </div>
+  </section>
+
+  <!-- Slide 4: El Costo de la Distracción -->
+  <section class="section text-left bg-gray-700 slide-hidden">
+    <div class="max-w-4xl mx-auto">
+        <h2 class="text-3xl md:text-5xl font-bold mb-8 fade-in-element">El Costo de la Distracción</h2>
+        <details class="bg-gray-800 p-6 rounded-lg mb-8 fade-in-element" style="transition-delay: 100ms;">
+            <summary class="font-bold text-xl">La Caja del Profesor y los 86.400 Segundos</summary>
+            <div class="mt-4 text-justify">
+                <p class="text-lg mb-4">Un sabio profesor entró al salón con una gran caja de vidrio y una bolsa llena de piedras grandes. Sin decir palabra, comenzó a meter las piedras una por una hasta llenar la caja. Luego preguntó:</p>
+                <p class="text-lg mb-4 italic">"—¿Está llena?"</p>
+                <p class="text-lg mb-4">Los estudiantes respondieron: "—¡Sí!"</p>
+                <p class="text-lg mb-4">Entonces, el profesor sacó una bolsa de gravilla y empezó a verterla en la caja. Las pequeñas piedras se colaban entre los huecos.</p>
+                <p class="text-lg mb-4 italic">"—¿Ahora está llena?"</p>
+                <p class="text-lg mb-4">Sacó ahora una bolsa de arena y la vació en la caja. Finalmente, vertió una botella de agua. Todo cupo.</p>
+                <p class="text-lg mb-4">"—La lección," dijo, "es que si no pones primero las piedras grandes, nunca podrás meterlas después."</p>
+                <p class="text-lg mb-4 italic">"—¿Cuáles son esas piedras grandes?" preguntó uno.</p>
+                <p class="text-lg mb-4">El profesor respondió: "—Tu fe, tu familia, tus amigos, tu propósito, tu tiempo con Dios. Si llenas tu vida de cosas pequeñas —como redes, ego, prisas, distracciones— no habrá espacio para lo verdaderamente importante."</p>
+                <p class="text-lg font-bold mt-6">"Cada día recibes un regalo de 86.400 segundos. No puedes guardarlos, ni transferirlos. Solo puedes invertirlos bien... o perderlos para siempre."</p>
+                <img src="https://i.imgur.com/u5xwECY.png" alt="Caja de vidrio con piedras grandes, grava y arena" class="rounded-xl shadow-lg w-full max-w-md mx-auto mt-6" onerror="this.onerror=null;this.src='https://placehold.co/600x400/4b5563/ffffff?text=Prioridades';">
+            </div>
+        </details>
+        <div class="text-center">
+            <button id="play-game-btn" class="bg-purple-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-purple-700 transition-all transform hover:scale-105 shadow-md text-lg">Jugar para Aprender sobre Prioridades</button>
+        </div>
+    </div>
+    <div class="flex justify-center space-x-4 mt-8">
+        <button data-action="prev" class="btn-primary">Anterior</button>
+        <button data-action="next" class="btn-primary">Siguiente</button>
+    </div>
+  </section>
+
+  <!-- Slide 5: El Tiempo como Don de Dios (con Pasajes) -->
+  <section class="section text-left bg-gray-800 slide-hidden">
+    <div class="max-w-4xl mx-auto w-full">
+      <h2 class="text-3xl md:text-5xl font-bold mb-8 fade-in-element">El Tiempo: Un Regalo para Administrar</h2>
+      <p class="text-lg mb-8 fade-in-element text-justify" style="transition-delay: 100ms;">La Biblia nos llama a ser mayordomos sabios, y eso incluye nuestro tiempo. No se trata de llenar cada segundo con actividad, sino de consagrar nuestros momentos a Dios, confiando en que Él es soberano sobre nuestros días y tiene un propósito para cada uno.</p>
+      
+      <div class="fade-in-element" style="transition-delay: 200ms;">
+          <h3 class="text-2xl font-bold mt-12 mb-4">Reflexiones Bíblicas sobre el Tiempo</h3>
+          <div class="grid md:grid-cols-3 gap-4">
+            <div class="reflection-card bg-gray-900 p-6 rounded-lg cursor-pointer border-2 border-gray-900" data-title="Dios es Soberano sobre Nuestro Tiempo" data-description="" data-quote1="Mas yo en ti confío, oh Jehová; Digo: Tú eres mi Dios. En tu mano están mis tiempos..." data-verse1="Salmo 31:14-15a">
+              <h4 class="font-bold text-lg text-center">Dios es Soberano</h4>
+            </div>
+            <div class="reflection-card bg-gray-900 p-6 rounded-lg cursor-pointer border-2 border-gray-900" data-title="Vivir con Sabiduría y Propósito" data-description="" data-quote1="Mirad, pues, con diligencia cómo andéis, no como necios sino como sabios, aprovechando bien el tiempo, porque los días son malos." data-verse1="Efesios 5:15-16">
+              <h4 class="font-bold text-lg text-center">Vivir con Sabiduría</h4>
+            </div>
+            <div class="reflection-card bg-gray-900 p-6 rounded-lg cursor-pointer border-2 border-gray-900" data-title="Poner la Mirada en lo Eterno" data-description="" data-quote1="No mirando nosotros las cosas que se ven, sino las que no se ven; pues las cosas que se ven son temporales, pero las que no se ven son eternas." data-verse1="2 Corintios 4:18">
+              <h4 class="font-bold text-lg text-center">Poner la Mirada en lo Eterno</h4>
+            </div>
+          </div>
+        </div>
+    </div>
+    <div class="flex justify-center space-x-4 mt-8">
+        <button data-action="prev" class="btn-primary">Anterior</button>
+        <button data-action="next" class="btn-primary">Siguiente</button>
+    </div>
+  </section>
+
+  <!-- Slide 6: Vivir con Propósito Eterno -->
+  <section class="section text-left bg-gray-700 slide-hidden">
+    <div class="max-w-4xl mx-auto">
+      <h2 class="text-3xl md:text-5xl font-bold mb-4 fade-in-element">Vivir con Propósito Eterno</h2>
+      <p class="text-lg mb-6 fade-in-element text-justify" style="transition-delay: 100ms;">La clave no es una agenda más ocupada, sino un corazón más enfocado. Si tienes demasiado tiempo de ocio, es una señal de que podrías estar viviendo sin un propósito claro. Se trata de preguntarnos: ¿Esto que estoy haciendo tiene valor eterno? Al buscar primero el Reino de Dios, nuestras prioridades se realinean y nuestras acciones, grandes y pequeñas, adquieren un significado que trasciende el aquí y el ahora.</p>
+      <img src="https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=1000&q=80" alt="Brújula apuntando en una dirección" class="rounded-xl shadow-lg w-full max-w-2xl mx-auto fade-in-element" style="transition-delay: 200ms;" onerror="this.onerror=null;this.src='https://placehold.co/1000x600/4b5563/ffffff?text=Propósito';">
+    </div>
+    <div class="flex justify-center space-x-4 mt-8">
+        <button data-action="prev" class="btn-primary">Anterior</button>
+        <button data-action="next" class="btn-primary">Siguiente</button>
+    </div>
+  </section>
+
+  <!-- Slide 7: Cierre -->
+  <section class="section text-center bg-gray-900 slide-hidden">
+    <div class="max-w-3xl mx-auto">
+      <h2 class="text-4xl font-bold mb-6 fade-in-element">¡Gracias por acompañarnos!</h2>
+      <img src="https://i.imgur.com/dDYOrEm.png" alt="Gracias" class="rounded-xl shadow-lg w-full max-w-2xl mx-auto fade-in-element" style="transition-delay: 100ms;" onerror="this.onerror=null;this.src='https://placehold.co/1000x600/1f2937/ffffff?text=Gracias';">
+      <p class="text-lg mt-8 fade-in-element text-justify" style="transition-delay: 200ms;">Esperamos que este viaje te haya inspirado a ser un administrador sabio del tiempo que se te ha regalado. Que cada segundo sea una oportunidad para crecer, amar y vivir con un propósito eterno.</p>
+    </div>
+    <div class="flex justify-center space-x-4 mt-8">
+        <button data-action="prev" class="btn-primary">Anterior</button>
+        <button data-action="next" class="btn-primary">Siguiente</button>
+    </div>
+  </section>
+
+  <!-- Slide 8: Video Final -->
+  <section class="section text-center bg-black slide-hidden">
+    <div class="max-w-4xl mx-auto w-full">
+        <h2 class="text-3xl md:text-5xl font-bold mb-8 fade-in-element">Un Mensaje para Reflexionar</h2>
+        <div class="video-container fade-in-element" style="transition-delay: 100ms;">
+            <iframe src="https://www.youtube.com/embed/89q95Tl3zRs" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+        </div>
+    </div>
+    <div class="flex justify-center space-x-4 mt-8">
+        <button data-action="prev" class="btn-primary">Anterior</button>
+    </div>
+  </section>
+
+  <!-- Modal para Reflexión Bíblica -->
+  <div id="reflection-modal" class="modal fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 opacity-0 pointer-events-none z-50">
+    <div class="bg-gray-800 rounded-lg max-w-2xl w-full p-8 relative text-left transform scale-95 transition-transform duration-300">
+        <button id="close-modal" class="absolute top-4 right-4 text-3xl leading-none hover:text-blue-400">&times;</button>
+        <h3 id="modal-title" class="text-2xl font-bold text-blue-400 mb-4"></h3>
+        <p id="modal-description" class="text-gray-300 mb-4"></p>
+        <div id="modal-quotes" class="space-y-4">
+            <!-- Las citas se inyectarán aquí -->
+        </div>
+    </div>
+  </div>
+  
+  <!-- Modal para el Juego -->
+    <div id="game-modal" class="modal fixed inset-0 game-modal-bg flex items-center justify-center p-4 opacity-0 pointer-events-none z-50">
+        <div class="game-font text-gray-800 w-full max-w-md mx-auto relative">
+            <!-- Pantalla de Inicio del Juego -->
+            <div id="start-screen" class="w-full bg-white rounded-xl shadow-2xl p-8 text-center border border-gray-200">
+                <h1 class="text-4xl font-extrabold text-gray-800 mb-4">El Costo de la Distracción</h1>
+                <p class="text-gray-600 mb-8">Tus recursos más valiosos son el **Dinero ($)** y el **Tiempo (⏳)**. Toma decisiones durante una semana y descubre cómo las pequeñas elecciones diarias impactan tu vida. ¿Podrás terminar la semana con más de lo que empezaste?</p>
+                <button id="start-btn" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition-all transform hover:scale-105 shadow-md">Comenzar el Juego</button>
+                <button id="close-game-btn-start" class="mt-4 text-gray-500 hover:text-gray-700">Volver a la reflexión</button>
+            </div>
+            <!-- Contenedor Principal del Juego -->
+            <div id="game-container" class="hidden w-full">
+                <header class="mb-6 p-4 bg-white/70 backdrop-blur-sm rounded-xl shadow-lg flex justify-around items-center border border-white">
+                    <div class="text-center"><h2 class="text-xs font-bold text-gray-500 tracking-wider uppercase">DÍA</h2><p id="day-display" class="text-3xl font-extrabold text-blue-600">1 / 7</p></div>
+                    <div class="border-l border-gray-200 h-12"></div>
+                    <div class="text-center"><h2 class="text-xs font-bold text-gray-500 tracking-wider uppercase">DINERO</h2><p id="money-display" class="text-3xl font-extrabold text-green-600">$1000</p></div>
+                    <div class="border-l border-gray-200 h-12"></div>
+                    <div class="text-center"><h2 class="text-xs font-bold text-gray-500 tracking-wider uppercase">TIEMPO</h2><p id="time-display" class="text-3xl font-extrabold text-purple-600">112h</p></div>
+                </header>
+                <div id="scenario-card" class="w-full h-[26rem] relative bg-white rounded-xl shadow-2xl p-6 flex flex-col justify-between border border-gray-200">
+                    <div id="card-content" class="flex-grow flex flex-col">
+                        <div id="scenario-view">
+                            <div><div id="scenario-tag" class="inline-block px-3 py-1 text-sm font-semibold rounded-full mb-4">Tag</div><p id="scenario-text" class="text-2xl font-semibold leading-tight">Cargando escenario...</p></div>
+                            <div id="choices-container" class="space-y-3 mt-6"></div>
+                        </div>
+                        <div id="feedback-view" class="hidden flex-grow flex flex-col justify-center items-center text-center">
+                            <div class="bg-gray-50 p-6 rounded-lg w-full"><div id="feedback-icon" class="text-7xl mb-4"></div><p id="feedback-text" class="text-2xl font-bold mb-2"></p></div>
+                        </div>
+                    </div>
+                    <button id="next-day-btn" class="hidden w-full mt-4 bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition-all transform hover:scale-105 shadow-md">Siguiente Día</button>
+                </div>
+            </div>
+            <!-- Pantalla Final del Juego -->
+            <div id="end-screen" class="hidden w-full bg-white rounded-xl shadow-2xl p-8 text-center border border-gray-200">
+                <h2 id="end-title" class="text-4xl font-extrabold text-gray-800 mb-2">¡Semana Terminada!</h2>
+                <p id="end-message" class="text-gray-600 mb-8">Veamos cómo lo hiciste.</p>
+                <div class="space-y-4 mb-8">
+                    <div class="bg-green-50 border border-green-200 p-4 rounded-lg"><p class="text-green-800 font-semibold uppercase text-xs tracking-wider">Dinero Final</p><p id="final-money" class="text-4xl font-bold text-green-600"></p></div>
+                    <div class="bg-purple-50 border border-purple-200 p-4 rounded-lg"><p class="text-purple-800 font-semibold uppercase text-xs tracking-wider">Tiempo Restante</p><p id="final-time" class="text-4xl font-bold text-purple-600"></p></div>
+                </div>
+                <button id="restart-btn" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition-all transform hover:scale-105 shadow-md">Jugar de Nuevo</button>
+                <button id="close-game-btn-end" class="mt-4 text-gray-500 hover:text-gray-700">Volver a la reflexión</button>
+            </div>
+        </div>
+    </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      // --- Lógica de Navegación ---
+      const slides = document.querySelectorAll('.section');
+      let currentSlideIndex = 0;
+
+      function showSlide(index) {
+        slides.forEach((slide, i) => {
+          if (i === index) {
+            slide.classList.remove('slide-hidden');
+            const animatedElements = slide.querySelectorAll('.fade-in-element');
+            animatedElements.forEach(el => {
+                el.classList.remove('is-visible');
+                void el.offsetWidth;
+                el.classList.add('is-visible');
+            });
+          } else {
+            slide.classList.add('slide-hidden');
+          }
+        });
+      }
+
+      document.body.addEventListener('click', function(e) {
+          if (e.target.matches('[data-action="next"]')) {
+              if (currentSlideIndex < slides.length - 1) {
+                  currentSlideIndex++;
+                  showSlide(currentSlideIndex);
+              }
+          }
+          if (e.target.matches('[data-action="prev"]')) {
+              if (currentSlideIndex > 0) {
+                  currentSlideIndex--;
+                  showSlide(currentSlideIndex);
+              }
+          }
+      });
+
+      // --- Lógica del juego de suscripción ---
+      const grid = document.getElementById('subscription-grid');
+      const cards = Array.from(grid.children);
+      const continueButton = document.getElementById('continue-button');
+      const MAX_SELECTIONS = 4;
+      let selectedCount = 0;
+
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        grid.appendChild(cards[j]);
+      }
+
+      const shuffledCards = document.querySelectorAll('.subscription-card');
+      shuffledCards.forEach(card => {
+        card.addEventListener('click', () => {
+          if (card.dataset.special === 'age-check' && !card.classList.contains('selected')) {
+            // Lógica de verificación de edad aquí
+            return;
+          }
+          
+          if (card.classList.contains('selected')) {
+            card.classList.remove('selected');
+            selectedCount--;
+          } else {
+            if (selectedCount < MAX_SELECTIONS) {
+              card.classList.add('selected');
+              selectedCount++;
+            }
+          }
+          if (selectedCount === MAX_SELECTIONS) {
+            continueButton.classList.remove('opacity-0', 'pointer-events-none');
+          } else {
+            continueButton.classList.add('opacity-0', 'pointer-events-none');
+          }
+        });
+      });
+      
+      // --- Lógica del Modal de Reflexión ---
+      const reflectionModal = document.getElementById('reflection-modal');
+      const modalContent = reflectionModal.querySelector('div');
+      const closeModalButton = document.getElementById('close-modal');
+      const reflectionCards = document.querySelectorAll('.reflection-card');
+      const modalTitle = document.getElementById('modal-title');
+      const modalDescription = document.getElementById('modal-description');
+      const modalQuotes = document.getElementById('modal-quotes');
+
+      reflectionCards.forEach(card => {
+        card.addEventListener('click', () => {
+          modalTitle.textContent = card.dataset.title;
+          modalDescription.textContent = card.dataset.description;
+          
+          let quotesHTML = `<blockquote class="text-gray-200 border-l-2 border-blue-400 pl-3 italic">${card.dataset.quote1}<strong class="block mt-1 not-italic">${card.dataset.verse1}</strong></blockquote>`;
+          
+          reflectionModal.classList.remove('opacity-0', 'pointer-events-none');
+          modalContent.classList.remove('scale-95');
+          modalQuotes.innerHTML = quotesHTML;
+        });
+      });
+
+      const closeModal = () => {
+        modalContent.classList.add('scale-95');
+        reflectionModal.classList.add('opacity-0', 'pointer-events-none');
+      };
+
+      closeModalButton.addEventListener('click', closeModal);
+      reflectionModal.addEventListener('click', (e) => {
+        if (e.target === reflectionModal) {
+          closeModal();
+        }
+      });
+
+      // --- Lógica del Juego en Modal ---
+      const gameModal = document.getElementById('game-modal');
+      const playGameBtn = document.getElementById('play-game-btn');
+      const closeGameBtnStart = document.getElementById('close-game-btn-start');
+      const closeGameBtnEnd = document.getElementById('close-game-btn-end');
+      
+      const openGameModal = () => {
+          gameModal.classList.remove('opacity-0', 'pointer-events-none');
+          game_showStartScreen();
+      };
+      
+      const closeGameModal = () => {
+          gameModal.classList.add('opacity-0', 'pointer-events-none');
+      };
+
+      playGameBtn.addEventListener('click', openGameModal);
+      closeGameBtnStart.addEventListener('click', closeGameModal);
+      closeGameBtnEnd.addEventListener('click', closeGameModal);
+
+      // --- Lógica interna del Juego ---
+      const initialGameState = { day: 1, money: 1000, time: 112 };
+      let gameState;
+      const scenarios = [
+        { type: 'dinero', text: '¡Oferta Flash! Ese gadget de cocina que "necesitas" está al 50% de descuento. Cuesta $50.', choices: [{ text: 'Comprar ¡Es una ganga!', money: -50, time: 0, feedback: 'Tienes un nuevo gadget. Pero, ¿realmente lo necesitabas? Las ofertas a menudo nos hacen gastar en cosas no planificadas.', icon: '💸' },{ text: 'Ignorar y seguir', money: 0, time: 0, feedback: '¡Buena decisión! Resististe la tentación. Ese dinero puede servir para algo más importante.', icon: '💪' }] },
+        { type: 'tiempo', text: 'Llegas a casa cansado. ¿Qué haces?', choices: [{ text: 'Ver "solo un capítulo" de tu serie', money: 0, time: -3, feedback: 'Un capítulo se convirtió en tres. Perdiste 3 horas de tu valioso tiempo. No se recupera.', icon: '📺' },{ text: 'Leer 30 min y planificar mañana', money: 0, time: 1, feedback: 'Invertiste en ti. Ganaste 1 hora de productividad futura por estar organizado.', icon: '🧠' }] },
+        { type: 'dinero', text: 'Un servicio de streaming te ofrece un demo GRATIS por 30 días. Solo piden tu tarjeta.', choices: [{ text: '¡Claro! Es gratis.', money: 0, time: -1, feedback: 'Disfrutarás de mucho contenido, pero te costará 1 hora futura recordar y cancelar la suscripción antes del cobro.', icon: '🤔' },{ text: 'No, gracias. Demasiado lío.', money: 0, time: 0, feedback: 'Evitaste una posible suscripción no deseada y la preocupación de tener que cancelarla. ¡Bien hecho!', icon: '✅' }] },
+        { type: 'tiempo', text: 'Tienes 15 minutos libres mientras esperas. Abres tu teléfono.', choices: [{ text: 'Revisar Instagram y TikTok', money: 0, time: -1, feedback: 'Un "vistazo rápido" se convirtió en una hora de scroll infinito. El tiempo es un recurso que no vuelve.', icon: '😵' },{ text: 'Leer noticias o responder emails', money: 0, time: 0, feedback: 'Usaste un micro-momento de forma productiva. ¡Esos minutos suman!', icon: '👍' }] },
+        { type: 'dinero', text: 'Tu banco te ofrece una nueva tarjeta de crédito con muchas millas de regalo.', choices: [{ text: 'Aceptar y pensar en viajes', money: 0, time: 0, feedback: '¡Millas gratis! Suena genial, pero las tarjetas pueden incentivar el gasto excesivo para "ganar" más recompensas. ¡Úsala con sabiduría!', icon: '✈️' },{ text: 'Rechazar, prefiero simplicidad', money: 0, time: 0, feedback: 'Mantienes tus finanzas simples y evitas la tentación de gastar de más. A veces, menos es más.', icon: '🧘' }] },
+        { type: 'tiempo', text: 'Un amigo te invita a probar su nuevo y adictivo juego de Realidad Virtual.', choices: [{ text: '¡Vamos a jugar!', money: 0, time: -4, feedback: '¡Fue increíble! Tan inmersivo que perdiste la noción del tiempo. 4 horas se han ido para siempre.', icon: '🕹️' },{ text: 'Hoy no, tengo cosas que hacer', money: 0, time: 0, feedback: 'Priorizaste tus responsabilidades. El juego puede esperar, tus metas no.', icon: '🏆' }] },
+        { type: 'dinero', text: 'Ves un curso online de $200 que promete "cambiar tu vida", pero no estabas buscando nada parecido.', choices: [{ text: 'Invertir en mí, ¡lo compro!', money: -200, time: -10, feedback: 'Es una inversión, pero impulsiva. Te costará $200 y al menos 10 horas. ¿Realmente encaja en tus metas actuales?', icon: '💸' },{ text: 'Añadir a "ver más tarde"', money: 0, time: 0, feedback: 'Decisión inteligente. Le das tiempo a la emoción para que se calme y puedes evaluarlo después con la mente fría.', icon: '🧐' }] }
+      ];
+      let scenarioDeck = [];
+
+      const game_startScreen = document.getElementById('start-screen');
+      const game_gameContainer = document.getElementById('game-container');
+      const game_endScreen = document.getElementById('end-screen');
+      const game_dayDisplay = document.getElementById('day-display');
+      const game_moneyDisplay = document.getElementById('money-display');
+      const game_timeDisplay = document.getElementById('time-display');
+      const game_scenarioCard = document.getElementById('scenario-card');
+      const game_scenarioView = document.getElementById('scenario-view');
+      const game_feedbackView = document.getElementById('feedback-view');
+      const game_scenarioTag = document.getElementById('scenario-tag');
+      const game_scenarioText = document.getElementById('scenario-text');
+      const game_choicesContainer = document.getElementById('choices-container');
+      const game_feedbackIcon = document.getElementById('feedback-icon');
+      const game_feedbackText = document.getElementById('feedback-text');
+      const game_startBtn = document.getElementById('start-btn');
+      const game_nextDayBtn = document.getElementById('next-day-btn');
+      const game_restartBtn = document.getElementById('restart-btn');
+
+      function game_showStartScreen() {
+        game_gameContainer.classList.add('hidden');
+        game_endScreen.classList.add('hidden');
+        game_startScreen.classList.remove('hidden');
+        game_startScreen.classList.remove('animate-fadeInUp');
+        void game_startScreen.offsetWidth;
+        game_startScreen.classList.add('animate-fadeInUp');
+      }
+
+      function game_initGame() {
+        gameState = { ...initialGameState };
+        scenarioDeck = [...scenarios].sort(() => 0.5 - Math.random());
+        game_startScreen.classList.add('hidden');
+        game_endScreen.classList.add('hidden');
+        game_gameContainer.classList.remove('hidden');
+        game_updateDisplay();
+        game_showNextScenario();
+      }
+
+      function game_updateDisplay() {
+        game_dayDisplay.textContent = `${gameState.day} / 7`;
+        game_moneyDisplay.textContent = `$${gameState.money}`;
+        game_timeDisplay.textContent = `${gameState.time}h`;
+      }
+
+      function game_showNextScenario() {
+        game_feedbackView.classList.add('hidden');
+        game_nextDayBtn.classList.add('hidden');
+        game_scenarioView.classList.remove('hidden');
+
+        const scenario = scenarioDeck[gameState.day - 1];
+        game_scenarioTag.textContent = scenario.type === 'dinero' ? 'Decisión Financiera' : 'Decisión de Tiempo';
+        game_scenarioTag.className = `inline-block px-3 py-1 text-sm font-semibold rounded-full ${scenario.type === 'dinero' ? 'bg-green-100 text-green-800' : 'bg-purple-100 text-purple-800'}`;
+        game_scenarioText.textContent = scenario.text;
+        game_choicesContainer.innerHTML = '';
+        scenario.choices.forEach(choice => {
+            const button = document.createElement('button');
+            button.className = "w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg hover:bg-gray-300 transition-all transform hover:scale-105";
+            button.textContent = choice.text;
+            button.onclick = () => game_handleChoice(choice);
+            game_choicesContainer.appendChild(button);
+        });
+        
+        game_scenarioCard.classList.remove('animate-fadeInUp');
+        void game_scenarioCard.offsetWidth;
+        game_scenarioCard.classList.add('animate-fadeInUp');
+      }
+
+      function game_handleChoice(choice) {
+        if (choice.money !== 0) { game_moneyDisplay.classList.add(choice.money > 0 ? 'animate-pulse-green' : 'animate-pulse-red'); }
+        if (choice.time !== 0) { game_timeDisplay.classList.add(choice.time > 0 ? 'animate-pulse-purple' : 'animate-pulse-red'); }
+        setTimeout(() => {
+            game_moneyDisplay.className = 'text-3xl font-extrabold text-green-600';
+            game_timeDisplay.className = 'text-3xl font-extrabold text-purple-600';
+        }, 600);
+
+        gameState.money += choice.money;
+        gameState.time += choice.time;
+        game_updateDisplay();
+
+        game_feedbackIcon.textContent = choice.icon;
+        game_feedbackText.textContent = choice.feedback;
+        game_feedbackIcon.classList.remove('animate-tada');
+        void game_feedbackIcon.offsetWidth;
+        game_feedbackIcon.classList.add('animate-tada');
+        
+        game_scenarioView.classList.add('hidden');
+        game_feedbackView.classList.remove('hidden');
+        game_nextDayBtn.classList.remove('hidden');
+      }
+      
+      function game_handleNextDay() {
+        gameState.day++;
+        if (gameState.day > 7) {
+            game_endGame();
+        } else {
+            game_updateDisplay();
+            game_showNextScenario();
+        }
+      }
+
+      function game_endGame() {
+        game_gameContainer.classList.add('hidden');
+        game_endScreen.classList.remove('hidden');
+        game_endScreen.classList.remove('animate-fadeInUp');
+        void game_endScreen.offsetWidth;
+        game_endScreen.classList.add('animate-fadeInUp');
+
+        document.getElementById('final-money').textContent = `$${gameState.money}`;
+        document.getElementById('final-time').textContent = `${gameState.time}h`;
+
+        let endMsg = '';
+        if (gameState.money > 1000 && gameState.time > 100) {
+            endMsg = '¡Excelente gestión! Terminaste con más dinero y tiempo. Eres un maestro de las prioridades.';
+        } else if (gameState.money < 800 || gameState.time < 80) {
+            endMsg = 'Las distracciones te han costado caro. Es una buena lección sobre cómo el tiempo y el dinero se nos escapan.';
+        } else {
+            endMsg = 'Lograste un buen balance. Siempre hay espacio para mejorar, pero vas por buen camino.';
+        }
+        document.getElementById('end-message').textContent = endMsg;
+      }
+
+      game_startBtn.addEventListener('click', game_initGame);
+      game_nextDayBtn.addEventListener('click', game_handleNextDay);
+      game_restartBtn.addEventListener('click', game_showStartScreen);
+
+      // Show the first slide initially
+      showSlide(0);
+    });
+  </script>
+
+</body>
+</html>
